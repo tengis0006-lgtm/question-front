@@ -1,69 +1,162 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8787";
 
 export default function Home() {
+  const [questions, setQuestions] = useState([]);
+  const [student, setStudent] = useState("");
+  const [question, setQuestion] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const getQuestions = async () => {
+    try {
+      const response = await fetch(`${API}/questions`);
+      if (response.ok) {
+        const data = await response.json();
+        setQuestions(data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch:", err);
+    }
+  };
+
+  const askQuestion = async (event) => {
+    event.preventDefault();
+    setErrorMessage("");
+
+    const response = await fetch(`${API}/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student, question }),
+    });
+
+    if (!response.ok) {
+      const data = await response.json();
+      setErrorMessage(data.errorMessage || "Алдаа гарлаа");
+      return;
+    }
+
+    setQuestion("");
+    getQuestions();
+  };
+
+  useEffect(() => {
+    getQuestions();
+  }, []);
+
+  const waitingQuestions = questions.filter((item) => !item.answered);
+  const answeredQuestions = questions.filter((item) => item.answered);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
+    <main className="min-h-screen bg-slate-50 py-10 px-4">
+      <div className="max-w-2xl mx-auto space-y-8">
+        <header className="text-center">
+          <h1 className="text-3xl font-bold text-slate-900">
+            📮 Асуултын самбар
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-slate-500 mt-1">
+            Асуултаа үлдээх эсвэл дарж хариулт бичнэ үү
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+        </header>
+
+        {/* asuuh heseg */}
+        <form
+          onSubmit={askQuestion}
+          className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4"
+        >
+          {errorMessage && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-600 text-sm rounded-lg font-medium">
+              {errorMessage}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Нэр
+            </label>
+            <input
+              type="text"
+              value={student}
+              onChange={(e) => setStudent(e.target.value)}
+              placeholder="Нэрээ оруулна уу..."
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Асуулт
+            </label>
+            <textarea
+              rows={3}
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="Асуултаа бичнэ үү..."
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition cursor-pointer"
           >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            Асуух
+          </button>
+        </form>
+
+        {/* hariult huleeh */}
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-slate-800">
+            ⏳ Хариулт хүлээж байна ({waitingQuestions.length})
+          </h2>
+
+          {waitingQuestions.length === 0 ? (
+            <p className="text-sm text-slate-400">Хариулаагүй асуулт алга.</p>
+          ) : (
+            waitingQuestions.map((item) => (
+              <Link
+                key={item.id}
+                href={`/${item.id}`}
+                className="block bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-blue-400 hover:shadow transition"
+              >
+                <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">
+                  {item.student}
+                </span>
+                <p className="text-slate-800 mt-2 font-medium">
+                  {item.question}
+                </p>
+              </Link>
+            ))
+          )}
+        </section>
+
+        {/* hariulsniig hatuulah */}
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-slate-600">
+            ✅ Хариулсан ({answeredQuestions.length})
+          </h2>
+
+          {answeredQuestions.length === 0 ? (
+            <p className="text-sm text-slate-400">Хариулсан асуулт алга.</p>
+          ) : (
+            answeredQuestions.map((item) => (
+              <Link
+                key={item.id}
+                href={`/${item.id}`}
+                className="block bg-slate-100 p-5 rounded-xl border border-slate-200 hover:border-slate-400 transition opacity-85"
+              >
+                <span className="text-xs font-medium text-slate-600 bg-slate-200 px-2.5 py-0.5 rounded-full">
+                  {item.student}
+                </span>
+                <p className="text-slate-700 mt-2">{item.question}</p>
+              </Link>
+            ))
+          )}
+        </section>
+      </div>
+    </main>
   );
 }
